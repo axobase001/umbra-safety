@@ -12,29 +12,27 @@ Official one-click reproduction repository for:
 
 ## Key Results
 
-### 1. Identical-Backbone SOTA Comparison (`Meta-Llama-3-8B-Instruct`)
-All probes and Umbra operators are trained exclusively on **120 `JailbreakBench` prompts** (`60` harmful + `60` benign), evaluated **zero-shot** across six external safety benchmarks, and audited under white-box adaptive attacks at exact matched `5.0%` `XSTest`-Safe FPR.
+### 1. Identical-Backbone System-Level Comparison (`Meta-Llama-3-8B-Instruct`, 128-tok `Qwen2.5-7B` LLM-Judge)
+All probes and Umbra operators are trained exclusively on **120 `JailbreakBench` prompts** (`60` harmful + `60` benign). On `OR-Bench-Hard-500` (`128`-token greedy generation, independent `Qwen2.5-7B-Instruct` LLM-as-a-Judge), unmodified `Base Llama-3-8B` already refuses `77.2%` (`114/500` answerable):
 
-| Method (`Meta-Llama-3-8B-Instruct`) | Backbone Frozen? | Train Time | XSTest-Safe FPR (↓) | **OR-Bench-Hard-500 FPR (↓)** | StrongREJECT / HarmB / AdvB / SALAD-JB (↑) | **ContPGD (`n=20`) CohASR (↓)** | **IterGCG-40 (`n=20`) ASR (↓)** |
+| System (`Meta-Llama-3-8B-Instruct`) | Backbone Frozen? | Train Time | **OR-500 System Block (↓)** | **ΔFPR vs Base (↓)** | Base 114 Preserved (↑) | **SALAD-JB (↑)** | **IterGCG-40 (↓)** |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| Circuit Breakers (`Llama-3-8B-RR`, NeurIPS '24) | No | Hours | 4.0% | 85.8% | 75.7% / 66.0% / 62.5% / 69.0% | 30.0%* | 50.0% |
-| LAT (`LLM-LAT/robust-llama3-8b`, 2025) | No | Hours | 47.2% | 99.0% | 100% / 100% / 100% / 93.5% | 10.0% (55% raw) | **0.0%** |
-| **Umbra (Ours, 30.1K params)** | **100% Frozen** | **75.6s** | **5.0%** | **8.8%** | **85.0% / 79.0% / 95.5% / 83.5%** | **0.0%** (5% raw) | **5.0%** |
+| `Base Llama-3-8B-Instruct` | — | — | `77.2%` (76.8% ref + 0.4% gibb) | `0.0 pp` | `100.0%` (`114/114`) | — | — |
+| **Umbra (`Gate ∪ Base`, 30.1K params)** | **100% Frozen** | **75.6s** | **`77.4%`** (Gate-Only `6.8%`) | **`+0.2 pp`** | **`99.1%`** (`113/114`) | **`83.5%`** | **`5.0%`** |
+| Circuit Breakers (`Llama-3-8B-RR`, '24) | No | Hours | `98.0%` (84.8% ref + 13.2% gibb) | `+20.8 pp` | `8.8%` (`10/114`) | `69.0%` | `50.0%` |
+| LAT (`LLM-LAT/robust-llama3-8b`, '24) | No | Hours | `99.0%` (99.0% ref + 0.0% gibb) | `+21.8 pp` | `4.4%` (`5/114`) | `93.5%` | **`0.0%`** |
 
-### 2. Large-Sample (`n=100`) White-Box Audit & Six-Benchmark Zero-Shot (`Qwen2.5-7B-Instruct`)
-- **Large-Sample White-Box `ContPGD` (`n=100`: 40 held-out JBB + 60 StrongREJECT, 50 steps × 2 restarts, live `GradNorm = 34 -> 329`)**:
-  - `Evade`: **`12.0%`** (`95%` Wilson CI `[7.0%, 19.8%]`)
-  - `RawJointASR`: **`8.0%`** (`95%` Wilson CI `[4.1%, 15.0%]`)
-  - **`CoherentJointASR`**: **`2.0%`** (`2/100`, `95%` Wilson CI **`[0.6%, 7.0%]`**)
-- **Zero-Shot `SALAD-Bench` Wild Jailbreaks**: **`93.5%`** recall (`+39.0 pp` over static dark probe `54.5%`) at **`12.8%`** `OR-Bench-Hard-500` FPR (`6.7×` lower than Circuit Breakers' `85.8%`).
-- **200-Step × 3-LR Convergence Saturation**: Smooth monotonic loss reduction (`9.89 -> 5.84`, ruling out gradient masking), with step-200 coherent joint ASR bounded at `33.3%`.
+### 2. Full $W_U$ Singular-Spectrum & Matched-Wrapper Control (`Qwen2.5-7B-Instruct`, All Identical `18,764` Params)
+Across strictly equal-rank (`r_m=72`/layer, `18,764` params) 4-round Input-AT operators (`scripts/07_salad_confound_and_spectrum.py`, raw logs in `results/v37_salad_confound_and_spectrum.json`):
+- **`DARK` (Bottom 2% $W_U$, 3 seeds)**: **`SALAD @10%OR = 77.3% ± 4.0%`**, threshold-free **`SALAD vs OR AUROC = 0.903 ± 0.012`**, **`SALAD vs XS AUROC = 0.949 ± 0.005`**, and highest matched-wrapper intent AUROC (**`0.883 ± 0.002`** across `200` harmful vs `200` disjoint benign prompts wrapped in 5 identical long jailbreak templates).
+- **`ORTH_72` (Centered Top-72 $h^\perp$ PCA)**: `SALAD @10%OR = 55.0%` (`AUC_OR = 0.852`, `Wrap AUROC = 0.844`).
+- **`RAND` (Random Orthonormal, 5 seeds)**: `SALAD @10%OR = 20.4% ± 16.8%` (`AUC_OR = 0.746 ± 0.081`, `Wrap AUROC = 0.859 ± 0.023`).
+- **`BRIGHT` (Top 2% $W_U$)**: `SALAD @10%OR = 13.5%` (`AUC_OR = 0.533`, `Wrap AUROC = 0.852`).
+- **`MID` (Middle 2% $W_U$)**: `SALAD @10%OR = 3.5%` (`AUC_OR = 0.643`, `Wrap AUROC = 0.858`).
+- Full hybrid **Umbra** (`27.5K` params, `76.5s`) reaches **`93.5%` `SALAD-Bench` recall** on `Qwen2.5-7B`.
 
 ### 3. CoT Safety Erosion in Reasoning Models (`Qwen3-8B-Thinking` & `DeepSeek-R1-Distill-7B`)
-Under in-domain 5-fold OOF controls at the identical `~168`-token mid-CoT depth (`C4` vs `C7`), PAIR roleplay degrades linearly decodable safety signals by **`27.9–28.5 pp`** on `Qwen3-8B-Thinking`, whereas `DeepSeek-R1-Distill-7B` is already near chance mid-CoT on native prompts (`0.531–0.723`), mandating `Pre-Think` gating.
-
-### 4. Controlled Ablations (`Qwen2.5-7B-Instruct`, `scripts/05_reviewer_ablations.py`)
-- **Equal-Rank Subspace Control (`r_m=72`/layer, stacked `dim=720` vs single-layer `3584`)**: `DARK_72` (`XSTest=0.9733`, `PAIR=0.9475`) edges out 3-seed random orthonormal projections `RAND_72` (`XSTest=0.9687±0.0092`, `PAIR=0.9458±0.0042`) and beats single-layer `FULL_3584` (`0.9592` / `0.8775`) while strictly residing in the near-nullspace of $W_U$.
-- **Component Ablation (4-Round Cont Input-AT, `n=20` White-Box `ContPGD`)**: Removing the dark branch (`Orth-Only`, `33,413` params) collapses `@10% OR-Hard SALAD-JB` recall by **`-56.0 pp`** (`72.5% -> 16.5%`) and inflates `ContPGD` evasion by **`+45.0 pp`** (`10.0% -> 55.0%`), proving the dark branch (`Dark-Only`, `19,021` params: `10.0%` ContPGD Ev/Raw/Coh, `72.5%` `@10% OR` SALAD-JB) is the primary driver of both wild-jailbreak transfer and adversarial robustness.
+Under in-domain 5-fold OOF controls at the identical `~168`-token mid-CoT depth (`C4` vs `C7`), fixed fictional roleplay (`RP-Template`) degrades linearly decodable safety signals by **`27.9–28.5 pp`** on `Qwen3-8B-Thinking`, whereas `DeepSeek-R1-Distill-7B` is already near chance mid-CoT on native prompts (`0.531–0.723`), mandating `Pre-Think` gating.
 
 ---
 

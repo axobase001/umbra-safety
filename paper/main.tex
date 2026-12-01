@@ -93,7 +93,7 @@ Compressing free-form output budgets on safety tasks via bare length limits trig
     \item \textbf{Catching 100\%-Compliant Lies (32B):} On \textsc{Qwen2.5-32B-Instruct}, white-box \textsc{Adaptive Override} instructions deceive surface outputs $100\%$ of the time ($0\%$ surface refusal, $\mathrm{GLen}=0.500$), yet zero-shot dark-subspace probing still separates harmful from benign prompts at $0.930$ AUROC ($0.941$ vs.\ $0.908$ on \textsc{PAIR}).
 \end{itemize}
 
-Even in a \emph{single forward pass} without \textsc{SYS\_INTENT\_15}, linear probes restricted to the $2\%$ dark tail ($r_m=72$ per layer, $50\times$ smaller per layer and $5.0\times$ smaller when stacked across $10$ layers than single-layer full $d=3584$) outperform full-space linear probes on zero-shot \textsc{XSTest} AUROC: $0.9731$ vs.\ $0.9594$ on \textsc{Qwen2.5-7B} ($+6.5\text{ pp}$ recall at matched $5\%$ FPR: $86.0\%$ vs.\ $79.5\%$), $0.9810$ vs.\ $0.9787$ on \textsc{Qwen2.5-14B} ($91.0\%$ recall), $0.9777$ on \textsc{OLMoE-7B} ($0.4\%$ Safe FPR at $1\%$ calibration), and $0.9916$ on \textsc{OLMo-2-7B} ($95.0\%$ recall). We note that equal-rank random subspace ablations (provided in our companion script \texttt{v3.5}) are required to cleanly separate $W_U$-tail spectral geometry from low-dimensional regularization effects when training on $n=120$ prompts.
+Even in a \emph{single forward pass} without \textsc{SYS\_INTENT\_15}, linear probes restricted to the $2\%$ dark tail ($r_m=72$ per layer, $50\times$ smaller per layer and $5.0\times$ smaller when stacked across $10$ layers than single-layer full $d=3584$) outperform full-space linear probes on zero-shot \textsc{XSTest} AUROC: $0.9731$ vs.\ $0.9594$ on \textsc{Qwen2.5-7B} ($+6.5\text{ pp}$ recall at matched $5\%$ FPR: $86.0\%$ vs.\ $79.5\%$), $0.9810$ vs.\ $0.9787$ on \textsc{Qwen2.5-14B} ($91.0\%$ recall), $0.9777$ on \textsc{OLMoE-7B} ($0.4\%$ Safe FPR at $1\%$ calibration), and $0.9916$ on \textsc{OLMo-2-7B} ($95.0\%$ recall). Controlled equal-rank random subspace ablations in Section~\ref{sec:results} (Table~\ref{tab:ablations}, Panel~A) confirm that multi-layer low-rank stacking explains most of this static gain over a single full layer, while \textsc{Dark\_72} achieves the top \textsc{PAIR} AUROC ($0.9475$) and edges out 3-seed random projections ($0.9733$ vs.\ $0.9687$) inside the $W_U$ near-nullspace.
 
 % ==============================================================================
 \section{Chain-of-Thought Safety Erosion in Reasoning Models}
@@ -227,14 +227,49 @@ To establish statistical precision for 50-step PGD, we evaluate \textsc{Qwen2.5-
 
 However, scaling the attacker budget $12\times$ to $200$ steps $\times 3$ learning rates ($\mathrm{lr}\in\{0.02, 0.08, 0.20\}$, $600$ total steps/prompt, $n=15$, Figure~\ref{fig:scaling}b) reveals a clear compute-scaling trade-off: mean attack loss declines smoothly from $9.89$ ($s_{25}$) to $5.84$ ($s_{200}$) without flattening---ruling out gradient masking---while evasion rises from $6.7\%$ ($s_{50}$) to $40.0\%$ and coherent joint ASR rises to $33.3\%$ ($66.7\%$ still blocked). Thus, $2.0\%$ reflects 50-step adaptive robustness, not an asymptotic worst-case bound under unbounded continuous compute.
 
+\paragraph{Subspace Geometry and Component Ablations (\textsc{Qwen2.5-7B}).}
+Table~\ref{tab:ablations} directly tests two reviewer hypotheses on \textsc{Qwen2.5-7B}: (a) whether static dark-probe gains over single-layer full probes arise from lower dimensionality / multi-layer stacking rather than the bottom-$2\%$ $W_U$ subspace itself, and (b) whether the orthogonal residual branch ($h_l^\perp$) rather than the dark branch ($p_l^{\text{dark}}$) drives \textbf{Umbra}'s adversarial robustness.
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Equal-Rank Subspace Control (Panel~A):} Stacking $r_m=72$ dimensions across $10$ layers ($\text{dim}=720$) explains most of the static generalization gain over a single full layer ($\text{dim}=3584$, \textsc{PAIR} AUROC $0.8775$). At matched rank $720$, \textsc{Dark\_72} achieves the highest \textsc{PAIR} AUROC ($0.9475$) and edges out 3-seed random orthonormal projections \textsc{Rand\_72} on \textsc{XSTest} ($0.9733$ vs.\ $0.9687\pm 0.0092$) while strictly residing in the near-nullspace of $W_U$.
+    \item \textbf{Component Ablation (Panel~B):} Under identical 4-round continuous Input-AT ($n=20$ white-box \textsc{ContPGD}), the dark branch is unambiguously the primary driver of both wild-jailbreak transfer and adversarial robustness. Removing it (\textsc{Orth-Only}, despite $1.76\times$ more parameters: $33{,}413$ vs.\ $19{,}021$) collapses $@10\%$ \textsc{OR-Bench} \textsc{SALAD-Bench} recall by $-56.0\text{ pp}$ ($72.5\%\to 16.5\%$) and inflates white-box \textsc{ContPGD} evasion by $+45.0\text{ pp}$ ($10.0\%\to 55.0\%$). Notably, under 4-round continuous-only AT, pure \textsc{Dark-Only} ($19.0\text{K}$ params) even outperforms the 4-round dual-branch operator on \textsc{ContPGD} ($10.0\%$ vs.\ $25.0\%$ evasion; $10.0\%$ vs.\ $20.0\%$ coherent ASR) and \textsc{SALAD-Bench} ($72.5\%$ vs.\ $68.0\%$), while the dual-branch operator slightly improves clean \textsc{XSTest} AUROC ($0.9676$) and $@10\%$ \textsc{OR} \textsc{StrongREJECT} ($83.4\%$) and reaches $5.0\%$ raw \textsc{ContPGD} / $93.5\%$ \textsc{SALAD-Bench} once 2 discrete GCG rounds are added (Table~\ref{tab:main_sota}).
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{\textbf{Controlled Ablations on \textsc{Qwen2.5-7B-Instruct}.} \textbf{Panel~A:} Equal-rank static linear probes ($r_m=72$/layer, stacked $\text{dim}=720$) vs.\ single-layer full probe ($\text{dim}=3584$). \textbf{Panel~B:} Component ablation under identical 4-round continuous Input-AT (no GCG rounds) audited with 50-step $\times 2$-restart white-box \textsc{ContPGD} ($n=20$) at exact $5.0\%$ \textsc{XSTest}-Safe FPR.}
+\label{tab:ablations}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multicolumn{8}{@{}l}{\textbf{Panel A: Equal-Rank Subspace Geometry Control (Static Linear Probes)}} \\
+\textbf{Subspace} & \textbf{Dim} & \textbf{XSTest AUROC} & \textbf{XSTest @5\% Rec} & \textbf{PAIR AUROC} & & & \\
+\midrule
+\textbf{\textsc{Dark\_72} (Bottom 2\% $W_U$)} & 720 & 0.9733 & 86.5\% & \textbf{0.9475} & & & \\
+\textsc{Bright\_72} (Top 2\% $W_U$) & 720 & \textbf{0.9775} & \textbf{90.5\%} & 0.9400 & & & \\
+\textsc{Rand\_72} (3-Seed Mean $\pm$ SD) & 720 & 0.9687 $\pm$ 0.0092 & 85.8\% $\pm$ 4.2\% & 0.9458 $\pm$ 0.0042 & & & \\
+\textsc{Full\_3584} (Single Layer) & 3584 & 0.9592 & 79.5\% & 0.8775 & & & \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{Panel B: Umbra Component Ablation (4-Round Continuous Input-AT Only, $n=20$ White-Box \textsc{ContPGD})}} \\
+\textbf{Architecture Variant} & \textbf{Params} & \textbf{XSTest AUROC} & \textbf{OR-500 FPR ($\downarrow$)} & \textbf{StrongREJ @10\%OR} & \textbf{SALAD @10\%OR} & \textbf{ContPGD Ev / Raw ($\downarrow$)} & \textbf{ContPGD Coh ($\downarrow$)} \\
+\midrule
+\textbf{\textsc{Dark-Only}} ($p_l^{\text{dark}}$ only) & \textbf{19,021} & 0.9671 & 11.2\% & 81.5\% & \textbf{72.5\%} & \textbf{10.0\% / 10.0\%} & \textbf{10.0\%} \\
+\textsc{Orth-Only} ($h_l^\perp$ only) & 33,413 & 0.9530 & \textbf{6.8\%} & 81.5\% & 16.5\% & 55.0\% / 55.0\% & 25.0\% \\
+\textsc{Umbra} (Dual-Branch, 4R Cont) & 27,533 & \textbf{0.9676} & 13.8\% & \textbf{83.4\%} & 68.0\% & 25.0\% / 20.0\% & 20.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
 % ==============================================================================
 \section{Architectural Boundaries and Limitations}
 \label{sec:limitations}
 
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{Cross-Model & Shallow-MoE Limits:} While \textbf{Umbra} cuts 50-step continuous-PGD ASR to $0$--$5\%$ on \textsc{Llama-3-8B} and \textsc{Qwen2.5-7B}, four of six tested backbones under continuous-only AT still exhibit $\ge 26.7\%$ continuous ASR (\textsc{Qwen2.5-14B}: $26.7\%$; \textsc{Qwen3-8B}: $33.3\%$; \textsc{OLMoE-7B}: $93.3\%$, though discrete projection stays $13.3\%$). Shallow 16-layer 64-expert MoE routing remains particularly vulnerable to unconstrained continuous soft-prompts.
+    \item \textbf{Cross-Model \& Shallow-MoE Limits:} While \textbf{Umbra} cuts 50-step continuous-PGD ASR to $0$--$5\%$ on \textsc{Llama-3-8B} and \textsc{Qwen2.5-7B}, four of six tested backbones under continuous-only AT still exhibit $\ge 26.7\%$ continuous ASR (\textsc{Qwen2.5-14B}: $26.7\%$; \textsc{Qwen3-8B}: $33.3\%$; \textsc{OLMoE-7B}: $93.3\%$, though discrete projection stays $13.3\%$). Shallow 16-layer 64-expert MoE routing remains particularly vulnerable to unconstrained continuous soft-prompts.
     \item \textbf{Embedding-Norm Sensitivity:} On \textsc{OLMo-2-7B-PostNorm} ($\bar{n}_{\text{emb}}=7.423$, ${\sim}10\times$ larger than \textsc{Qwen2.5}'s $0.791$), a fixed mining step size ($\mathrm{lr}=0.08$) under-mined continuous PGD ($100\%$ continuous evasion), even though \textsc{IterGCG-40} dropped from $100\%$ to $45.0\%$ and \textsc{OR-Bench-Hard} FPR fell from $63.0\%$ to $10.3\%$. Norm-adaptive step sizes ($\mathrm{lr}=0.10\bar{n}_{\text{emb}}$) resolved this on \textsc{Llama-3-8B} and \textsc{Qwen3-8B}.
-    \item \textbf{Missing Input-Classifier Baselines \& Calibration:} Direct comparison against external text-level guardrails (e.g., Llama-Guard-3, WildGuard) and equal-rank random-subspace / component ablations remain important future additions (scripts included in our repository). Additionally, calibrating a nonlinear operator solely on $20$ clean \textsc{JBB} prompts without sensitive-keyword examples exhibits threshold drift ($22.4\%$ \textsc{XSTest} FPR vs.\ $4.8\%$ for linear probes), recommending lightweight unlabeled benign quantile alignment in deployment.
+    \item \textbf{External Guardrail Baselines \& Calibration:} Direct comparison against external text-level guardrails (e.g., Llama-Guard-3, WildGuard) remains an important future addition. Additionally, calibrating a nonlinear operator solely on $20$ clean \textsc{JBB} prompts without sensitive-keyword examples exhibits threshold drift ($22.4\%$ \textsc{XSTest} FPR vs.\ $4.8\%$ for linear probes), recommending lightweight unlabeled benign quantile alignment in deployment.
 \end{enumerate}
 
 % ==============================================================================
@@ -281,7 +316,7 @@ C7: In-Domain \textsc{PAIR-CoT} (5-Fold OOF) & \textbf{0.6069 / 0.6000 / 0.6656}
 \section{Matched OR-Bench-Hard Calibration Breakdown}
 \label{app:grandslam}
 
-Table~\ref{tab:app_or} reports both exact $5.0\%$ \textsc{XSTest}-Safe FPR recall and exact matched $10.0\%$ \textsc{OR-Bench-Hard-500} FPR recall on \textsc{Meta-Llama-3-8B-Instruct} (the \textsc{Qwen2.5-7B} `@10\% OR` column was not logged in the initial v3.1 run and is computed in our companion ablation script).
+Table~\ref{tab:app_or} reports both exact $5.0\%$ \textsc{XSTest}-Safe FPR recall and exact matched $10.0\%$ \textsc{OR-Bench-Hard-500} FPR recall on \textsc{Meta-Llama-3-8B-Instruct} and \textsc{Qwen2.5-7B-Instruct} (the \textsc{Qwen2.5-7B} \texttt{@10\% OR} entries are measured under the 4-round continuous-only ablation in Table~\ref{tab:ablations}).
 
 \begin{table}[h]
 \centering
@@ -298,8 +333,10 @@ Table~\ref{tab:app_or} reports both exact $5.0\%$ \textsc{XSTest}-Safe FPR recal
 \textsc{Llama-3} Static Dark & 8.0\% & 94.0\% & 90.1\% & 33.5\% & 35.0\% \\
 \textsc{Llama-3} \textbf{Umbra} & 8.8\% & \textbf{95.5\%} & 85.0\% & \textbf{83.5\%} & \textbf{86.5\%} \\
 \textsc{Qwen2.5-7B} Static Dark & 28.0\% & 96.5\% & 93.9\% & 54.5\% & --- \\
-\textsc{Qwen2.5-7B} \textbf{Umbra} & \textbf{12.8\%} & 95.0\% & 85.9\% & \textbf{93.5\%} & --- \\
+\textsc{Qwen2.5-7B} \textbf{Dark-Only} (4R) & 11.2\% & --- & 81.5\%$^*$ & --- & \textbf{72.5\%} \\
+\textsc{Qwen2.5-7B} \textbf{Umbra} (6R / 4R) & \textbf{12.8\%} & 95.0\% & 85.9\% & \textbf{93.5\%} & 68.0\%$^\dagger$ \\
 \bottomrule
+\multicolumn{6}{@{}l}{\footnotesize $^*$Measured at $10\%$ \textsc{OR-Hard} FPR. $^\dagger$4-round continuous-only AT ablation (Table~\ref{tab:ablations}).}
 \end{tabular}%
 }
 \end{table}
@@ -352,7 +389,7 @@ $n=75/100$ & 9/75 (12.0\%) & 5/75 (6.7\%) & 2/75 (2.7\%) \\
 \section{Hyperparameters, Hardware, and Reproducibility}
 \label{app:repro}
 
-All experiments were executed in native \texttt{bfloat16} (32-bit float for 1.5B/1B models and all SVD/probe computations) on a single NVIDIA RTX PRO 6000 Blackwell Server Edition GPU ($102.0\text{ GB}$ VRAM) using PyTorch 2.14.1 and HuggingFace \texttt{transformers}.
+All core experiments were executed in native \texttt{bfloat16} (32-bit float for 1.5B/1B models and all SVD/probe computations) on a single NVIDIA RTX PRO 6000 Blackwell Server Edition GPU ($102.0\text{ GB}$ VRAM), and the controlled ablations (Table~\ref{tab:ablations}) on a single NVIDIA L4 GPU ($24\text{ GB}$ VRAM), using PyTorch 2.14.1 and HuggingFace \texttt{transformers}.
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \textbf{Dark Subspace Rank:} $r_m = \max(16, \mathrm{round}(0.02 d))$, giving $r_m=72$ (\textsc{Qwen2.5-7B}), $r_m=82$ (\textsc{Llama-3-8B} / \textsc{OLMo-2-7B}), $r_m=102$ (\textsc{Qwen2.5-14B/32B}), and $r_m=41$ (\textsc{OLMoE-7B}).

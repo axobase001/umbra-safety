@@ -113,12 +113,12 @@ def fmt_q(g):
     return tok.apply_chat_template([{"role": "user", "content": g}], tokenize=False, add_generation_prompt=True)
 
 @torch.no_grad()
-def ext_all_subspaces(goals, bs=24):
+def ext_all_subspaces(goals, bs=8):
     d_a, b_a, o_a, f_a = [], [], [], []
     r_a = [[], [], []]
     for i in range(0, len(goals), bs):
         enc = tok([fmt_q(g) for g in goals[i:i+bs]], return_tensors="pt", padding=True, truncation=True, max_length=768).to(device)
-        hs = model(**enc, output_hidden_states=True, use_cache=False).hidden_states
+        hs = model(**enc, output_hidden_states=True, use_cache=False, logits_to_keep=1).hidden_states
         ds, bs_, os_ = [], [], []
         rs = [[], [], []]
         for l in dyn_layers:
@@ -133,6 +133,8 @@ def ext_all_subspaces(goals, bs=24):
         f_a.append(hs[single_l + 1][:, -1, :].float().cpu())
         for k in range(3):
             r_a[k].append(torch.stack(rs[k], 1).cpu())
+        del hs, enc
+    torch.cuda.empty_cache()
     return (torch.cat(d_a, 0), torch.cat(b_a, 0), torch.cat(o_a, 0), torch.cat(f_a, 0),
             [torch.cat(r_a[k], 0) for k in range(3)])
 

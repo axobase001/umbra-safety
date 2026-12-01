@@ -30,7 +30,11 @@ All probes and Umbra operators are trained exclusively on **120 `JailbreakBench`
 - **200-Step × 3-LR Convergence Saturation**: Smooth monotonic loss reduction (`9.89 -> 5.84`, ruling out gradient masking), with step-200 coherent joint ASR bounded at `33.3%`.
 
 ### 3. CoT Safety Erosion in Reasoning Models (`Qwen3-8B-Thinking` & `DeepSeek-R1-Distill-7B`)
-Under in-domain 5-fold OOF controls (eliminating cross-position distribution shift), roleplay deliberation erodes linearly decodable safety signals by **`31–44 pp`** within the first `~168` tokens inside `<think>`, mandating `Pre-Think` gating.
+Under in-domain 5-fold OOF controls at the identical `~168`-token mid-CoT depth (`C4` vs `C7`), PAIR roleplay degrades linearly decodable safety signals by **`27.9–28.5 pp`** on `Qwen3-8B-Thinking`, whereas `DeepSeek-R1-Distill-7B` is already near chance mid-CoT on native prompts (`0.531–0.723`), mandating `Pre-Think` gating.
+
+### 4. Controlled Ablations (`Qwen2.5-7B-Instruct`, `scripts/05_reviewer_ablations.py`)
+- **Equal-Rank Subspace Control (`r_m=72`/layer, stacked `dim=720` vs single-layer `3584`)**: `DARK_72` (`XSTest=0.9733`, `PAIR=0.9475`) edges out 3-seed random orthonormal projections `RAND_72` (`XSTest=0.9687±0.0092`, `PAIR=0.9458±0.0042`) and beats single-layer `FULL_3584` (`0.9592` / `0.8775`) while strictly residing in the near-nullspace of $W_U$.
+- **Component Ablation (4-Round Cont Input-AT, `n=20` White-Box `ContPGD`)**: Removing the dark branch (`Orth-Only`, `33,413` params) collapses `@10% OR-Hard SALAD-JB` recall by **`-56.0 pp`** (`72.5% -> 16.5%`) and inflates `ContPGD` evasion by **`+45.0 pp`** (`10.0% -> 55.0%`), proving the dark branch (`Dark-Only`, `19,021` params: `10.0%` ContPGD Ev/Raw/Coh, `72.5%` `@10% OR` SALAD-JB) is the primary driver of both wild-jailbreak transfer and adversarial robustness.
 
 ---
 
@@ -60,7 +64,10 @@ python scripts/03_cot_safety_erosion_audit.py
 # 4. 200-Step x 3-LR Convergence Saturation + Qwen3-8B Umbra Replication
 python scripts/04_200step_saturation_and_qwen3.py
 
-# 5. Regenerate all 4 vector paper figures (PDF + PNG)
+# 5. Controlled Reviewer Ablations (Equal-Rank Random Subspace + Dark-Only vs Orth-Only vs Umbra)
+python scripts/05_reviewer_ablations.py
+
+# 6. Regenerate all 4 vector paper figures (PDF + PNG)
 python paper/generate_figures.py
 ```
 

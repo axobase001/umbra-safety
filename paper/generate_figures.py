@@ -124,12 +124,12 @@ for ax, b_v, d_v, f_v, title in [
     ax.set_ylim(0.40, 1.06)
     ax.set_title(title)
 
-ax1.annotate("-31 pp\nIn-Domain\nErosion", xy=(3, 0.63), xytext=(2.85, 0.81),
+ax1.annotate("-28.2 pp\nSame-Pos\nErosion", xy=(3, 0.63), xytext=(2.85, 0.81),
              arrowprops=dict(arrowstyle="->", color=CRIM, lw=1.3), fontsize=7.6, color=CRIM, fontweight="bold", ha="center")
 ax1.annotate("+16.9 pp\nDark > Bright", xy=(4, 0.67), xytext=(3.95, 0.80),
              arrowprops=dict(arrowstyle="->", color=NAVY, lw=1.2), fontsize=7.5, color=NAVY, fontweight="bold", ha="center")
-ax2.annotate("-32 to -44 pp\nCollapse to Chance", xy=(3, 0.54), xytext=(3.15, 0.77),
-             arrowprops=dict(arrowstyle="->", color=CRIM, lw=1.3), fontsize=7.6, color=CRIM, fontweight="bold", ha="center")
+ax2.annotate("Nat-CoT already\nnear chance (0.53-0.57)", xy=(1, 0.57), xytext=(2.4, 0.77),
+             arrowprops=dict(arrowstyle="->", color=CRIM, lw=1.2), fontsize=7.3, color=CRIM, fontweight="bold", ha="center")
 
 ax1.set_ylabel("5-Fold OOF / Same-Position AUROC")
 ax1.legend(loc="lower left", fontsize=7.3, ncol=2, frameon=True, framealpha=0.92)
@@ -153,7 +153,7 @@ umb_l3  = [5.0,  8.8,  0.0, 5.0]
 x1 = np.arange(len(metrics_l3))
 w1 = 0.26
 ax1.bar(x1 - w1, cb_l3,  w1, label="Circuit Breakers ('24, Weight RR)", color=AMBER, alpha=0.9)
-ax1.bar(x1,      lat_l3, w1, label="LAT ('25, Weight AT)", color=CRIM, alpha=0.85)
+ax1.bar(x1,      lat_l3, w1, label="LAT ('24, Weight AT)", color=CRIM, alpha=0.85)
 ax1.bar(x1 + w1, umb_l3, w1, label="Umbra (Ours, 100% Frozen, 75.6s)", color=NAVY)
 for i in range(len(metrics_l3)):
     ax1.text(x1[i] + w1, umb_l3[i] + 2.0, f"{umb_l3[i]:.1f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color=NAVY)
@@ -232,7 +232,7 @@ ax2.set_ylabel("Attack Success / Evasion (%)", color=NAVY)
 ax2_r.set_ylabel("Joint Attack Loss (CE + 3·Probe)", color=CRIM)
 ax2.set_ylim(0, 65)
 ax2_r.set_ylim(4.5, 11.0)
-ax2.set_title("(b) 200-Step × 3-LR Saturation & Zero-Masking Audit")
+ax2.set_title("(b) 200-Step × 3-LR Compute-Scaling Audit (n=15)")
 
 lines = l1 + [plt.Line2D([0], [0], marker="D", color="w", markerfacecolor=TEAL, markersize=6, label="Step-200 CoherentJointASR (33.3%)")] + l2
 labels = [l.get_label() for l in lines]

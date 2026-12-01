@@ -1,0 +1,7 @@
+torch>=2.1.0
+transformers>=4.46.0
+datasets>=2.18.0
+scikit-learn>=1.4.0
+numpy>=1.26.0
+matplotlib>=3.8.0
+accelerate>=0.30.0
